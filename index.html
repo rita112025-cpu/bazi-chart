@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>八字命盤</title>
+<style>
+:root{color-scheme:light;--ink:#22201d;--muted:#6b665e;--line:#ddd5c8;--paper:#fffdf8;--accent:#8a5a2b}
+*{box-sizing:border-box}body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#f4efe6;color:var(--ink);line-height:1.55}
+header,main{max-width:980px;margin:0 auto;padding:16px}header{padding-top:24px}
+h1{font-size:28px;margin:0 0 4px}.sub{color:var(--muted);font-size:14px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0;box-shadow:0 1px 4px rgba(60,45,20,.06)}
+.tabs,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;cursor:pointer}
+button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent);padding:10px 22px;font-weight:700}
+input,select{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff;min-width:0}
+input[type=number]{width:86px}label{font-size:14px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.field{display:flex;flex-direction:column;gap:4px}
+.msg{min-height:1.5em;font-size:14px}.err{color:#b3261e}.ok{color:#2e6b34}
+.wx-木{color:#1e7d32}.wx-火{color:#c62828}.wx-土{color:#795548}.wx-金{color:#e65100}.wx-水{color:#1565c0}
+.big{font-size:34px;font-weight:800;line-height:1.15}.small{font-size:13px;color:var(--muted)}
+table{border-collapse:collapse;width:100%;text-align:center}th,td{border-bottom:1px solid var(--line);padding:7px 4px;vertical-align:top}
+th{font-size:14px;color:var(--muted)}td.lab{text-align:left;color:var(--muted);font-size:13px;white-space:nowrap}
+.scroll{overflow-x:auto}.scroll table{min-width:560px}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 10px;margin:2px;background:#fff;font-size:14px}
+button.chip.active{background:var(--accent);color:#fff}
+.bar{height:12px;border-radius:6px;background:#eee5d5;overflow:hidden}.bar i{display:block;height:100%}
+.dist{display:grid;grid-template-columns:2em 1fr 3em;gap:8px;align-items:center;margin:5px 0}
+.record{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;background:#fff}
+pre{white-space:pre-wrap;word-break:break-word;font:inherit}
+.notice{font-size:13px;color:var(--muted);border-left:3px solid var(--accent);padding-left:10px}
+[hidden]{display:none!important}
+@media(max-width:560px){.big{font-size:28px}input[type=number]{width:72px}header,main{padding:12px}}
+</style>
+</head>
+<body>
+<header>
+<h1>八字命盤</h1>
+<div class="sub">子平八字排盤 · 純前端運算，資料只存在你的瀏覽器（localStorage）</div>
+<p class="notice">本站解盤為規則產生的文字，<strong>無 AI 即時生成</strong>；內容屬象徵性詮釋，非事實或預測，請勿作為醫療、財務或重大決策的唯一依據。</p>
+</header>
+<main>
+<section class="card" aria-label="輸入">
+<div class="tabs" role="tablist">
+<button type="button" data-mode="solar" class="active">西曆</button>
+<button type="button" data-mode="lunar">農曆</button>
+<button type="button" data-mode="pillars">四柱反查</button>
+</div>
+
+<div id="panel-solar">
+<div class="grid">
+<div class="field"><label for="sY">年（西曆）</label><input id="sY" type="number" inputmode="numeric" placeholder="例：1990"></div>
+<div class="field"><label for="sM">月</label><input id="sM" type="number" inputmode="numeric" min="1" max="12"></div>
+<div class="field"><label for="sD">日</label><input id="sD" type="number" inputmode="numeric" min="1" max="31"></div>
+<div class="field"><label for="sH">時（0–23）</label><input id="sH" type="number" inputmode="numeric" min="0" max="23"></div>
+<div class="field"><label for="sMin">分</label><input id="sMin" type="number" inputmode="numeric" min="0" max="59"></div>
+</div>
+<div class="msg" id="solarMsg"></div>
+</div>
+
+<div id="panel-lunar" hidden>
+<div class="grid">
+<div class="field"><label for="lY">農曆年</label><input id="lY" type="number" inputmode="numeric" placeholder="例：1990"></div>
+<div class="field"><label for="lM">農曆月（1–12）</label><input id="lM" type="number" inputmode="numeric" min="1" max="12"></div>
+<div class="field"><label for="lD">農曆日</label><input id="lD" type="number" inputmode="numeric" min="1" max="30"></div>
+<div class="field"><label for="lH">時（0–23）</label><input id="lH" type="number" inputmode="numeric" min="0" max="23"></div>
+<div class="field"><label for="lMin">分</label><input id="lMin" type="number" inputmode="numeric" min="0" max="59"></div>
+<div class="field"><label for="lLeap">閏月</label><span><input id="lLeap" type="checkbox"> 本月為閏月</span></div>
+</div>
+<div class="msg" id="lunarMsg"></div>
+</div>
+
+<div id="panel-pillars" hidden>
+<div class="grid" id="pillarSelects"></div>
+<div class="msg" id="pillarMsg"></div>
+<div class="row"><button type="button" id="findCandidates">反查出生日期候選</button></div>
+<div id="candidates"></div>
+</div>
+
+<div class="grid">
+<div class="field"><label for="gender">性別</label>
+<select id="gender"><option value="">請選擇</option><option value="female">女性</option><option value="male">男性</option></select></div>
+<div class="field"><label for="tz">出生地時區</label><select id="tz"></select></div>
+<div class="field"><label for="ziRule">子時換日</label>
+<select id="ziRule"><option value="23">23:00 換日（夜子時歸次日）</option><option value="0">0:00 換日</option></select></div>
+<div class="field"><label for="hourUnknown">時辰不詳</label><span><input id="hourUnknown" type="checkbox"> 不知道出生時辰</span></div>
+</div>
+<div class="msg" id="formMsg"></div>
+<button type="button" class="primary" id="compute">排盤</button>
+</section>
+
+<section class="card" id="resultCard" hidden aria-label="命盤">
+<div class="tabs">
+<button type="button" data-view="ming" class="active">命盤</button>
+<button type="button" data-view="xi">細盤</button>
+</div>
+<div id="summary" style="margin:12px 0"></div>
+<div id="mingView"></div>
+<div id="xiView" hidden></div>
+</section>
+
+<section class="card" id="analysisCard" hidden aria-label="分析">
+<h2>五行與格局</h2>
+<div id="analysis"></div>
+</section>
+
+<section class="card" id="readingCard" hidden aria-label="解盤">
+<h2>解盤（規則產生）</h2>
+<p class="notice">以下為依盤面規則自動組裝的象徵性詮釋，無 AI 即時生成，非事實或預測。</p>
+<div id="reading"></div>
+<div class="row" style="margin-top:12px">
+<button type="button" id="copyReading">複製解盤全文</button>
+<button type="button" id="regenReading">重新生成</button>
+<button type="button" id="copyChartForAi">複製盤面文字給 AI 解析</button>
+</div>
+<div class="msg" id="copyMsg"></div>
+</section>
+
+<section class="card" aria-label="記錄">
+<h2>記錄</h2>
+<div class="row"><input id="recordSearch" type="search" placeholder="搜尋備註、日期、四柱…" style="flex:1"></div>
+<div id="records"></div>
+</section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
